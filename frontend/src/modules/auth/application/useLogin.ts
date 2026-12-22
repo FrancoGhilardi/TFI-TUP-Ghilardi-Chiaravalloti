@@ -9,6 +9,7 @@ import { type LoginFormValues, loginFormSchema } from "../domain/login-form";
 import { destinationAfterLogin } from "../domain/post-login-destination";
 import { authApi } from "../infrastructure/auth-api";
 import { useSessionStore } from "./session-store";
+import { submitAnew } from "./submit-anew";
 
 /**
  * The sign-in form: validates what was typed, signs in, keeps the session and goes to the screen
@@ -32,7 +33,7 @@ export function useLogin(next: string | undefined) {
 
   return {
     form,
-    submit: form.handleSubmit((values) => mutation.mutate(values)),
+    submit: submitAnew(form, mutation),
     // Stays busy after success: the page is on its way out and a second click must do nothing.
     isBusy: mutation.isPending || mutation.isSuccess,
     errorMessage: mutation.isError

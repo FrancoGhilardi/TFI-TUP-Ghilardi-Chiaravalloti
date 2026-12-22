@@ -12,6 +12,7 @@ import {
 import { ADMIN_PATHS } from "../domain/routes";
 import { sessionAuthApi } from "./session-client";
 import { useSessionStore } from "./session-store";
+import { submitAnew } from "./submit-anew";
 
 const EMPTY_VALUES: ChangePasswordFormValues = {
   currentPassword: "",
@@ -54,7 +55,7 @@ export function useChangePassword() {
 
   return {
     form,
-    submit: form.handleSubmit((values) => mutation.mutate(values)),
+    submit: submitAnew(form, mutation),
     isRequired,
     // Stays busy after a required change: the page is on its way out and a second click must do nothing.
     isBusy: mutation.isPending || (mutation.isSuccess && isRequired),

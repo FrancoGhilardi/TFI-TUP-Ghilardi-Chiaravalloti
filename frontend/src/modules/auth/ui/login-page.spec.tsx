@@ -195,6 +195,30 @@ describe("LoginPage", () => {
     expect(useSessionStore.getState().status).toBe("loading");
   });
 
+  it("drops the previous refusal when a new attempt is stopped by the form's own checks", async () => {
+    vi.mocked(authApi.login).mockRejectedValue(
+      new ApiError({
+        status: 401,
+        code: "INVALID_CREDENTIALS",
+        message: "El email o la contraseña no son correctos.",
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(screen.getByLabelText("Email"), "marta@libreriamisueno.com.ar");
+    await user.type(screen.getByLabelText("Contraseña"), "mala{Enter}");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText("Contraseña"));
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
+
+    expect(screen.getByText("Escribí tu contraseña.")).toBeInTheDocument();
+    expect(
+      screen.queryByText("El email o la contraseña no son correctos."),
+    ).not.toBeInTheDocument();
+    expect(authApi.login).toHaveBeenCalledTimes(1);
+  });
+
   it("tells how long to wait after too many attempts", async () => {
     vi.mocked(authApi.login).mockRejectedValue(
       new ApiError({

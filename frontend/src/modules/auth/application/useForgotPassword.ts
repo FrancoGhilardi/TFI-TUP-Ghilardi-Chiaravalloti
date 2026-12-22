@@ -9,6 +9,7 @@ import {
   forgotPasswordFormSchema,
 } from "../domain/forgot-password-form";
 import { authApi } from "../infrastructure/auth-api";
+import { submitAnew } from "./submit-anew";
 
 /** The form to ask for a temporary password: validates the email and sends the request. */
 export function useForgotPassword() {
@@ -23,7 +24,7 @@ export function useForgotPassword() {
 
   return {
     form,
-    submit: form.handleSubmit((values) => mutation.mutate(values)),
+    submit: submitAnew(form, mutation),
     isBusy: mutation.isPending,
     /** Back to the form, with the email still typed so a typo can be fixed. */
     startOver: mutation.reset,
