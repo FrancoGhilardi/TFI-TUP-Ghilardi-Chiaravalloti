@@ -1,0 +1,57 @@
+# Render Blueprint for the API. Secrets are marked `sync: false`: Render asks for them when the
+# Blueprint is first applied and they are kept only in the dashboard, never in this file.
+services:
+  - type: web
+    name: libreria-mi-sueno-api
+    runtime: node
+    # Same region as the Supabase project (aws us-west-2), to keep database round trips short.
+    region: oregon
+    plan: free
+    # No `branch`: the service deploys the branch the Blueprint is connected to.
+    # Build and start run inside backend/, and only changes under it trigger a deploy.
+    rootDir: backend
+    # The CI's pnpm, run through npx so nothing is installed globally. devDependencies are
+    # needed to build (Nest CLI, TypeScript): NODE_ENV=production would make pnpm skip them.
+    buildCommand: npx --yes pnpm@10.24.0 install --frozen-lockfile --prod=false && npx --yes pnpm@10.24.0 build
+    # Plain node, so starting does not depend on pnpm. Migrations run first (compiled migrator,
+    # D15): the free plan has no pre-deploy step; on a paid plan move
+    # `node dist/cli/migrate.js` to preDeployCommand.
+    startCommand: node dist/cli/migrate.js && node dist/main
+    # Liveness only: a database hiccup must not make Render restart a running instance.
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # One proxy (Render's) in front of the app, so the rate limit sees the client IP.
+      - key: TRUST_PROXY
+        value: "1"
+      - key: OPENAPI_ENABLED
+        value: "false"
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_TTL_SECONDS
+        value: "900"
+      - key: REFRESH_TOKEN_TTL_DAYS
+        value: "7"
+      - key: DATABASE_SSL_MODE
+        value: verify-full
+      # Set in the dashboard.
+      - key: FRONTEND_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_MIGRATION_URL
+        sync: false
+      - key: DATABASE_SSL_CA
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
