@@ -235,6 +235,31 @@ describe("ChangePasswordPage", () => {
     expect(useSessionStore.getState().accessToken).toBe("token-old");
   });
 
+  it("drops the previous refusal when a new attempt is stopped by the form's own checks", async () => {
+    vi.mocked(sessionAuthApi.changePassword).mockRejectedValue(
+      new ApiError({
+        status: 400,
+        code: "INVALID_CURRENT_PASSWORD",
+        message: "La contraseña actual no es correcta.",
+      }),
+    );
+    const person = userEvent.setup();
+    renderSection();
+    await fill(person, {
+      current: "equivocada-1",
+      next: "clave-nueva-1",
+      confirm: "clave-nueva-1",
+    });
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+    await person.clear(screen.getByLabelText("Repetí la contraseña nueva"));
+    await fill(person, { confirm: "otra-clave-1" });
+
+    expect(screen.getByText("Las contraseñas no coinciden.")).toBeInTheDocument();
+    expect(screen.queryByText("La contraseña actual no es correcta.")).not.toBeInTheDocument();
+    expect(sessionAuthApi.changePassword).toHaveBeenCalledTimes(1);
+  });
+
   it("tells how long to wait after too many attempts", async () => {
     vi.mocked(sessionAuthApi.changePassword).mockRejectedValue(
       new ApiError({ status: 429, code: "TOO_MANY_REQUESTS", message: "x", retryAfter: 60 }),

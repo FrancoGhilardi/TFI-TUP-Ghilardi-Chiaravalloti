@@ -1,3 +1,5 @@
+import { brandedMailHtml } from "./mail-layout.js";
+
 const TIME_ZONE = "America/Argentina/Buenos_Aires";
 const DATE = new Intl.DateTimeFormat("es-AR", {
   timeZone: TIME_ZONE,
@@ -33,6 +35,8 @@ export function temporaryPasswordMail(input: TemporaryPasswordMailInput): Mail {
   const expiry = `${DATE.format(input.expiresAt)} a las ${TIME.format(input.expiresAt)}`;
   return passwordMail(input, {
     subject: "Tu clave temporal de Librería Mi Sueño",
+    heading: "Tu clave temporal",
+    preview: `Usala para ingresar al panel antes del ${expiry}.`,
     intro:
       "Pediste ingresar al panel de Librería Mi Sueño sin tu contraseña. Tu clave temporal es:",
     terms: `Vence el ${expiry} (hora de Argentina) y sirve una sola vez. Al ingresar con ella vas a tener que elegir una contraseña nueva.`,
@@ -44,6 +48,8 @@ export function temporaryPasswordMail(input: TemporaryPasswordMailInput): Mail {
 export function assignedPasswordMail(input: PasswordMailInput): Mail {
   return passwordMail(input, {
     subject: "Restablecimos tu contraseña de Librería Mi Sueño",
+    heading: "Restablecimos tu contraseña",
+    preview: "Un administrador te asignó una clave temporal para ingresar al panel.",
     intro:
       "Un administrador restableció tu contraseña del panel de Librería Mi Sueño. Tu clave temporal es:",
     terms:
@@ -54,6 +60,8 @@ export function assignedPasswordMail(input: PasswordMailInput): Mail {
 
 interface Wording {
   subject: string;
+  heading: string;
+  preview: string;
   intro: string;
   terms: string;
   closing: string;
@@ -74,23 +82,15 @@ function passwordMail(input: PasswordMailInput, wording: Wording): Mail {
     "",
     wording.closing,
   ].join("\n");
-  const html = [
-    `<p>Hola, ${escapeHtml(input.name)}:</p>`,
-    `<p>${wording.intro}</p>`,
-    `<p style="font-family: monospace; font-size: 20px; letter-spacing: 2px;"><strong>${escapeHtml(input.temporaryPassword)}</strong></p>`,
-    `<p>${wording.terms}</p>`,
-    `<p><a href="${escapeHtml(input.loginUrl)}">Ingresar al panel</a></p>`,
-    `<p>${wording.closing}</p>`,
-  ].join("\n");
+  const html = brandedMailHtml({
+    preview: wording.preview,
+    heading: wording.heading,
+    greeting: `Hola, ${input.name}:`,
+    intro: wording.intro,
+    code: input.temporaryPassword,
+    terms: wording.terms,
+    action: { label: "Ingresar al panel", url: input.loginUrl },
+    closing: wording.closing,
+  });
   return { subject: wording.subject, text, html };
-}
-
-// The name is set by an admin and could hold markup.
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }
