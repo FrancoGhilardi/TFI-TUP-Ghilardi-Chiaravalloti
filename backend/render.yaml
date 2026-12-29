@@ -4,8 +4,8 @@ services:
   - type: web
     name: libreria-mi-sueno-api
     runtime: node
-    # Same region as the Supabase project (aws us-west-2), to keep database round trips short.
-    region: oregon
+    # Same region as the Supabase project (aws us-east-1), to keep database round trips short.
+    region: virginia
     plan: free
     # No `branch`: the service deploys the branch the Blueprint is connected to.
     # Build and start run inside backend/, and only changes under it trigger a deploy.
