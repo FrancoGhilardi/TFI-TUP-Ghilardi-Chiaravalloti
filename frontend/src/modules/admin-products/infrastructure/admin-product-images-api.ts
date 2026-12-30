@@ -4,6 +4,7 @@ import { type ApiClient, parseResponse } from "@/modules/core/http";
 
 import type { AdminProductImage } from "../domain/admin-product";
 import { imageSchema } from "./admin-product-image-schema";
+import { shrinkImage } from "./shrink-image";
 
 /** Uploading an image of 10 MB takes longer than the usual deadline of a call. */
 const UPLOAD_TIMEOUT_MS = 60_000;
@@ -30,7 +31,7 @@ export function createAdminProductImagesApi(client: ApiClient) {
       signal?: AbortSignal,
     ): Promise<void> {
       const form = new FormData();
-      form.append("image", image);
+      form.append("image", await shrinkImage(image));
       if (altText.trim()) {
         form.append("altText", altText.trim());
       }
@@ -67,7 +68,7 @@ export function createAdminProductImagesApi(client: ApiClient) {
       signal?: AbortSignal,
     ): Promise<void> {
       const form = new FormData();
-      form.append("image", image);
+      form.append("image", await shrinkImage(image));
       await client.put<unknown>(`${one(productId, imageId)}/file`, {
         body: form,
         timeoutMs: UPLOAD_TIMEOUT_MS,

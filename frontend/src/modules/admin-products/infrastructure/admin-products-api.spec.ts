@@ -3,6 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import { createApiClient } from "@/modules/core/http";
 
 import { createAdminProductsApi } from "./admin-products-api";
+import { shrinkImage } from "./shrink-image";
+
+vi.mock("./shrink-image", () => ({ shrinkImage: vi.fn(async (file: File) => file) }));
+
+const lighter = () => new File(["x"], "lighter.webp", { type: "image/webp" });
 
 const BASE_URL = "http://api.test/api/v1";
 
@@ -387,6 +392,19 @@ describe("admin products api create", () => {
     const files = form.getAll("images") as File[];
     expect(files.map((file) => file.name)).toEqual(["uno.png", "dos.webp"]);
     expect(await files[1].text()).toBe("dos");
+  });
+
+  it("sends the lighter copy of each image", async () => {
+    vi.mocked(shrinkImage).mockResolvedValueOnce(lighter());
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () => json(detail, 201));
+    const api = createAdminProductsApi(
+      createApiClient({ baseUrl: BASE_URL, getAccessToken: () => "token-abc", fetch: fetchMock }),
+    );
+
+    await api.create(request, [new File(["x"], "a.png", { type: "image/png" })]);
+
+    const form = await (fetchMock.mock.calls[0][0] as Request).formData();
+    expect((form.get("images") as File).name).toBe("lighter.webp");
   });
 
   it("does not read what the API answers once it created the product", async () => {

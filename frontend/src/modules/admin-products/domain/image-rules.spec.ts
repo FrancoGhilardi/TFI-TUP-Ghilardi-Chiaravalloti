@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { checkImageFile, dropMove, MAX_IMAGE_BYTES, moveItem } from "./image-rules";
+import {
+  checkImageFile,
+  dropMove,
+  MAX_IMAGE_BYTES,
+  moveItem,
+  isCompleteJpeg,
+  uploadSize,
+} from "./image-rules";
 
 describe("checkImageFile", () => {
   it.each(["image/jpeg", "image/png", "image/webp"])("takes %s", (type) => {
@@ -60,5 +67,32 @@ describe("dropMove", () => {
     ["a", "x"],
   ])("says nothing moved for %s dropped on %s", (active, over) => {
     expect(dropMove(ids, active, over)).toBeUndefined();
+  });
+});
+
+describe("uploadSize", () => {
+  it.each([
+    ["a landscape photo", 4000, 3000, { width: 2000, height: 1500 }],
+    ["a portrait photo", 3000, 4000, { width: 1200, height: 1600 }],
+    ["one already small", 800, 600, { width: 800, height: 600 }],
+  ])("covers the store version with %s", (_case, width, height, expected) => {
+    expect(uploadSize(width, height)).toEqual(expected);
+  });
+});
+
+describe("isCompleteJpeg", () => {
+  const start = [0xff, 0xd8];
+  const thumbnail = [0xff, 0xe1, 0x00, 0x04, 0xff, 0xd9];
+  const scan = [0xff, 0xda, 0x00, 0x02, 0x12, 0xff, 0x00, 0xff, 0xd0, 0x34];
+  const end = [0xff, 0xd9];
+
+  it.each([
+    ["a whole file", [...start, ...thumbnail, ...scan, ...end], true],
+    ["one with data after its end", [...start, ...scan, ...end, 0x53, 0x45], true],
+    ["one with several scans", [...start, ...scan, ...scan, ...end], true],
+    ["one cut inside its scan", [...start, ...thumbnail, ...scan], false],
+    ["one cut inside a segment", [...start, 0xff, 0xe1, 0x40, 0x00, 0x12], false],
+  ])("tells %s", (_case, bytes, expected) => {
+    expect(isCompleteJpeg(new Uint8Array(bytes))).toBe(expected);
   });
 });

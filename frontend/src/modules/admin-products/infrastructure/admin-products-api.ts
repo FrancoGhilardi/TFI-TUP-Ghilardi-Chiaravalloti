@@ -6,6 +6,7 @@ import type { AdminProductDetail, AdminProductRow } from "../domain/admin-produc
 import type { CreateProductRequest, UpdateProductRequest } from "../domain/product-request";
 import type { ProductsApiParams } from "../domain/products-query";
 import { imageSchema } from "./admin-product-image-schema";
+import { shrinkImage } from "./shrink-image";
 
 /** `AdminProductPageResponseDto` of the API, with what the panel's lists show. */
 const productPageSchema = z.object({
@@ -108,7 +109,7 @@ export function createAdminProductsApi(client: ApiClient) {
       const form = new FormData();
       form.append("data", JSON.stringify(request));
       for (const image of images) {
-        form.append("images", image);
+        form.append("images", await shrinkImage(image));
       }
       await client.post<unknown>("/admin/products", {
         body: form,
